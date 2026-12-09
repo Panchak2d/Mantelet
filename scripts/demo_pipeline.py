@@ -5,7 +5,8 @@
     python scripts/demo_pipeline.py photo.png out.png --mild
 
 The pipeline imitates what a social site does to a photo: shrink it, crop it,
-compress it. The output is meant to look different from the input. This is not
+compress it. The output is meant to look different from the input, and the script
+prints a notice saying so. This is not
 a protection and does not hide anything. With --noise, random noise is added
 first and the pipeline runs second, the order used in the experiments. With --mild,
 the milder profile runs instead: it shrinks only above 1080 pixels, compresses at
@@ -25,6 +26,11 @@ from mantelet import image
 
 LOSSY_SUFFIXES = {".jpg", ".jpeg"}
 NOISE_STD = 15.0
+PLATFORM_NOTICE = (
+    "Notice: this script imitates a social site. It resizes the long side to 512 pixels, "
+    "crops it to 80 percent and compresses it, so the result is smaller and cropped. "
+    "It does not protect or hide anything. Add --mild for a gentler version."
+)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -60,6 +66,7 @@ def main(argv: list[str] | None = None) -> int:
         processed = image.mild_platform_pipeline(img)
         print(f"After milder pipeline (shrink above 1080, JPEG 85, no crop): {processed.size}")
     else:
+        print(PLATFORM_NOTICE)
         processed = image.platform_pipeline(img)
         print(f"After pipeline (resize to 512, crop to 80 percent, JPEG 75): {processed.size}")
 

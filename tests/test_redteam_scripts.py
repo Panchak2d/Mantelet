@@ -59,9 +59,22 @@ def test_a_pgd_protection_needs_a_budget_and_models_and_a_toy_run_takes_no_budge
     assert run(*base, "--protection", "pgd") == 1
     assert "--models-dir and --budget" in capsys.readouterr().err
     assert run(*base, "--budget", 8) == 1
-    assert "--budget applies to a PGD protection only" in capsys.readouterr().err
+    assert "--budget applies to a PGD or bend protection only" in capsys.readouterr().err
     assert run(*base, "--protection", "pgd", "--budget", 99, "--models-dir", tmp_path) == 1
     assert "from 1 to 64" in capsys.readouterr().err
+
+
+def test_a_bend_needs_a_budget_in_pixels_and_geometric_attackers_need_a_face_model(
+    monkeypatch, tmp_path, capsys
+):
+    folder = approved_dataset(monkeypatch, tmp_path)
+    base = ("--dataset-id", "unit-test-set", "--source", folder, "--out", tmp_path / "o")
+    assert run(*base, "--protection", "bend", "--budget", 9, "--models-dir", tmp_path) == 1
+    assert "at most 8 pixels" in capsys.readouterr().err
+    assert run(*base, "--protection", "pgd", "--budget", 1.5, "--models-dir", tmp_path) == 1
+    assert "whole number" in capsys.readouterr().err
+    assert run(*base, "--geometric") == 1
+    assert "--geometric needs --models-dir" in capsys.readouterr().err
 
 
 def test_a_missing_source_is_reported_as_a_missing_source_and_not_as_a_missing_extra(

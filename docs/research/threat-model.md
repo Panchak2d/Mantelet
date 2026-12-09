@@ -73,6 +73,6 @@ We are also not modelling the case where the attacker already has many photos of
 | 2 | This page and the [test plan](test-plan.md) are written |
 | 3 | The image toolkit builds the transformations platforms apply |
 | 4 | The first baseline measures edit success and face match on synthetic faces |
-| 5 | The red team builds the attack tools for levels 1 to 3 and tests them on toy protections. The attacks that need a GPU wait for step 9 |
+| 5 | The red team builds the attack tools for levels 1 to 3 and tests them on toy protections. The attacks that need a GPU are not built yet |
 | 6 | The red team gets the face match, the crop position test and a band declared by each protection. First protection experiments and **Gate 1** follow |
 | 12 | Attacker levels 0 to 5 tested and **Gate 3** |

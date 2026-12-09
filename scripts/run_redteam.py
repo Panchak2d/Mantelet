@@ -23,7 +23,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from mantelet import datasets, faces, redteam, report, sface_copy, toy
+from mantelet import attacks, datasets, faces, redteam, report, sface_copy, toy
 
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT_FILES = ("results.json", "records.csv", "pipeline.csv", "report.md")
@@ -43,11 +43,22 @@ def main(argv=None):
     )
     parser.add_argument(
         "--protection",
-        choices=("toys", "pgd", "pgd-jpeg"),
+        choices=("toys", "pgd", "pgd-jpeg", "bend"),
         default="toys",
         help="Which protection to attack. The default is the three toys",
     )
-    parser.add_argument("--budget", type=int, default=None, help="L-infinity budget for PGD")
+    parser.add_argument(
+        "--budget",
+        type=float,
+        default=None,
+        help="L-infinity budget for PGD (a whole number), or the largest control point of a "
+        "bend in pixels",
+    )
+    parser.add_argument(
+        "--geometric",
+        action="store_true",
+        help="Also run the two geometric attackers, rebend and align5. Needs --models-dir",
+    )
     parser.add_argument(
         "--calibration-count", type=int, default=8, help="Photos kept apart to declare the band"
     )
@@ -64,12 +75,19 @@ def main(argv=None):
         return fail(error)
 
     if args.protection != "toys" and (args.models_dir is None or args.budget is None):
-        return fail("a PGD protection needs --models-dir and --budget")
+        return fail("a PGD or bend protection needs --models-dir and --budget")
     if args.protection == "toys" and args.budget is not None:
-        return fail("--budget applies to a PGD protection only")
+        return fail("--budget applies to a PGD or bend protection only")
+    if args.geometric and args.models_dir is None:
+        return fail("--geometric needs --models-dir, because align5 needs a face model")
+    if args.protection in ("pgd", "pgd-jpeg") and args.budget != int(args.budget):
+        return fail("--budget must be a whole number for a PGD protection")
     if args.calibration_count < 1:
         return fail("--calibration-count must be at least 1")
-    if args.budget is not None and not 1 <= args.budget <= 64:
+    if args.protection == "bend":
+        if not 0 < args.budget <= 8:
+            return fail("--budget for a bend must be above 0 and at most 8 pixels")
+    elif args.budget is not None and not 1 <= args.budget <= 64:
         return fail("--budget must be from 1 to 64")
     face_model = None
     if args.models_dir is not None:
@@ -78,7 +96,9 @@ def main(argv=None):
         except (faces.ModelFileError, OSError, ValueError) as error:
             return fail(error)
 
-    label = args.protection if args.budget is None else f"{args.protection}-{args.budget}"
+    label = args.protection if args.budget is None else f"{args.protection}-{args.budget:g}"
+    if args.geometric:
+        label += "-geometric"
     out = args.out or ROOT / "outputs" / f"redteam-{entry.id}-{label}-seed{args.seed}"
     if not args.force and any((out / name).exists() for name in OUTPUT_FILES):
         return fail(f"results already exist in '{out}'. Use --force to overwrite them")
@@ -100,9 +120,16 @@ def main(argv=None):
                 protections, meta["calibration"] = pgd_protections(
                     args, source, names, face_model
                 )
+            extra = geometric_attacks(face_model) if args.geometric else ()
             print(f"Attacking {len(names)} photos under {len(protections)} protections")
             results = redteam.run_redteam(
-                names, source.load, protections, args.seed, meta, face_model=face_model
+                names,
+                source.load,
+                protections,
+                args.seed,
+                meta,
+                face_model=face_model,
+                extra_attacks=extra,
             )
     except ImportError as error:
         return fail(f"{error}. A PGD protection needs: uv sync --extra dev --extra ml")
@@ -126,11 +153,19 @@ def main(argv=None):
     return 0
 
 
+def geometric_attacks(face_model):
+    """The two geometric attackers of Amendment 2 to the test plan."""
+    return (attacks.rebend_attack(), attacks.align_attack(face_model.landmarks))
+
+
 def pgd_protections(args, source, names, face_model):
-    """The PGD protection for one budget, with its band measured on photos kept apart."""
-    from mantelet import protect
+    """The protection for one budget. A PGD protection has its band measured on spare photos."""
+    from mantelet import bend, protect
 
     module = sface_copy.load_copy(args.models_dir)
+    if args.protection == "bend":
+        name = f"bend-{args.budget:g}"
+        return [bend.bend_protection(name, module, face_model, args.budget)], None
     rest = [name for name in source.names if name not in set(names)]
     if not rest:
         raise ValueError("no photos are left for the band calibration. Lower --count")
@@ -139,7 +174,7 @@ def pgd_protections(args, source, names, face_model):
     make, record = protect.protection_factory(
         args.protection, module, face_model, [photo for _, _, photo in calibration], args.seed
     )
-    return [make(args.budget)], record
+    return [make(int(args.budget))], record
 
 
 def fail(message):

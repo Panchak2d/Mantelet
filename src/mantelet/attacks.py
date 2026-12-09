@@ -31,7 +31,7 @@ import cv2
 import numpy as np
 from PIL import Image
 
-from mantelet import image
+from mantelet import image, warp
 
 MIN_COLLUDERS = 5
 MAX_COLLUDER_CUTOFF = 256.0
@@ -266,5 +266,55 @@ def collusion_attack(
         3,
         "Subtract the pattern shared by many protected photos",
         tuple(float(cutoff) for cutoff in cutoffs),
+        run,
+    )
+
+
+REBEND_GRID = 6
+REBEND_PEAK_PIXELS = 2.0
+ALIGN_STRENGTHS = (0.01, 0.02, 0.05, 0.1)
+
+
+def rebend_attack() -> Attack:
+    """Add an independent random smooth bend, whose largest step is the strength in pixels."""
+
+    def run(img: Image.Image, strength: float, seed: int) -> Image.Image:
+        if not math.isfinite(strength) or strength <= 0:
+            raise ValueError(f"strength must be above 0, got {strength}")
+        flow = warp.smooth_flow(img.height, img.width, REBEND_GRID, strength, seed)
+        return warp.apply_flow(_to_image(_pixels(img)), flow)
+
+    return Attack(
+        "rebend",
+        2,
+        "Add an independent random smooth bend with this largest step in pixels",
+        (REBEND_PEAK_PIXELS,),
+        run,
+    )
+
+
+def align_attack(find_landmarks: Callable[[Image.Image], np.ndarray | None]) -> Attack:
+    """Move the five landmarks part of the way to the alignment template, with a smooth warp.
+
+    ``find_landmarks`` returns the five landmarks of the face in a photo, or None. The
+    strength is the share of the way each landmark moves. The attack removes the part of
+    a warp that moves the landmarks relative to each other, and the same movement of a
+    natural face, so only small strengths stay above the quality floor.
+    """
+
+    def run(img: Image.Image, strength: float, _seed: int) -> Image.Image:
+        if not math.isfinite(strength) or not 0 < strength <= 1:
+            raise ValueError(f"strength must be above 0 and at most 1, got {strength}")
+        landmarks = find_landmarks(img)
+        if landmarks is None:
+            raise AttackNotApplicable("no face was found, so there are no landmarks to align")
+        flow = warp.align_landmarks_flow(img.height, img.width, landmarks)
+        return warp.apply_flow(_to_image(_pixels(img)), flow * np.float32(strength))
+
+    return Attack(
+        "align5",
+        2,
+        "Move the five landmarks this share of the way to the alignment template",
+        ALIGN_STRENGTHS,
         run,
     )

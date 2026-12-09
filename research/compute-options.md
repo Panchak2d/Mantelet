@@ -1,6 +1,6 @@
 # Compute options
 
-Steps 9 to 12 run diffusion editing models. The owner's laptop has an NVIDIA MX330 with about 2 GB of video memory, which cannot realistically run them (claim C-005). Those steps need an outside GPU: a free notebook service or a rented machine. This page records what each option allows, as far as we could read it. Terms change, so every row has a read date. Read the current terms again before the first run on a service.
+The later research stages run diffusion editing models. A laptop GPU such as the NVIDIA MX330 (about 2 GB of video memory) cannot realistically run them (claim C-005), so that work needs an outside GPU: a free notebook service or a rented machine. This page records what each option allows, as far as we could read it. Some services ban face edits in their terms, so the choice of service limits what can be tested. Terms change, so every row has a read date. Read the current terms again before the first run on a service.
 
 What we run on a GPU: protections tuned against open models, and harmless stand-in edits such as a recoloured shirt or a filled background patch. We never create nude or sexual images ([SAFETY.md](../SAFETY.md) rule 1). Some services ban "deepfakes" or adult content without defining the word. Our work is closer to defence research than to making fakes, but a service that scans for patterns could still flag a notebook that runs an image editing model. Whether a service would object is **Guess**. Where the terms are unclear, ask the service first or choose another one.
 
@@ -27,14 +27,14 @@ Not read: Lightning AI, Paperspace, Modal, Hugging Face Spaces and the big cloud
 
 ## What we decided
 
-- Plan on a rented machine for steps 9 to 12. It gives a card with enough memory and a quota we control, and Colab names deepfakes in its ban. We have not shown that a rental service is safer on content, because we read little of their terms. Read the full terms of the chosen service before the first run and add what they say to this page.
+- A rented machine gives a card with enough memory and a quota the renter controls. Colab names deepfakes in its ban. We have not shown that a rental service is safer on content, because we read little of their terms. The full terms of a service need reading before a first run, and what they say belongs on this page.
 - Use a free notebook only for work that does not edit faces: the face matcher, the pipeline, the red team filters and the protection tuning. Check its terms again first.
 - Keep every run to approved datasets and harmless stand-in edits, as everywhere else in the project.
 - The results of a run on someone else's machine go into the claims ledger with the service named, the card and the library versions, because a result we cannot repeat is not Measured.
 
 ## What the laptop can still do
 
-The laptop runs everything up to and including step 8 on the CPU, and the first protection experiments too, because a small face model fits in ordinary memory. See [Setup](../docs/development/setup.md) for the PyTorch install and the driver note for the MX330.
+A laptop CPU runs the image tools, the red team and the first protection experiments, because a small face model fits in ordinary memory. See [Setup](../docs/development/setup.md) for the PyTorch install and the driver note for the MX330.
 
 ## Sources
 

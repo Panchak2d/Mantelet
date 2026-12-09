@@ -74,9 +74,9 @@ The red team tries to undo toy protections. A toy adds a hidden pattern and does
 python scripts/run_redteam.py --dataset-id facesynthetics --source data/dataset_100.zip --count 20
 ```
 
-Each photo is protected by the script itself. The script never reads a photo that someone else protected. A 512 pixel photo takes about 50 seconds on a laptop CPU for all three toys, plus about 2 seconds for the crop position test, so 20 photos take around 17 minutes. The owner's run took 16 minutes 34 seconds. The results, two CSV files and a report are written to `outputs/redteam-facesynthetics-seed0/`. `records.csv` has one row per attack and `pipeline.csv` has the survival through the fixed pipeline at many crop positions. To rebuild the report from a results file, run `python scripts/make_report.py` on its `results.json`, as for the baseline.
+Each photo is protected by the script itself. The script never reads a photo that someone else protected. A 512 pixel photo takes about 50 seconds on a laptop CPU for all three toys, plus about 2 seconds for the crop position test, so 20 photos take around 17 minutes. A run on a laptop CPU took 16 minutes 34 seconds. The results, two CSV files and a report are written to `outputs/redteam-facesynthetics-seed0/`. `records.csv` has one row per attack and `pipeline.csv` has the survival through the fixed pipeline at many crop positions. To rebuild the report from a results file, run `python scripts/make_report.py` on its `results.json`, as for the baseline.
 
-To add the face match, run `python scripts/fetch_models.py` first and add `--models-dir data/models`. Every attacked photo that stays above the quality floor is then matched against the face in the unprotected original. This adds several minutes. The owner's run of 20 photos with the face match took 25 minutes. Without it the face match columns stay empty and the report says so. The edit success column stays empty in every run until an editing model is built.
+To add the face match, run `python scripts/fetch_models.py` first and add `--models-dir data/models`. Every attacked photo that stays above the quality floor is then matched against the face in the unprotected original. This adds several minutes. A run of 20 photos with the face match took 25 minutes. Without it the face match columns stay empty and the report says so. The edit success column stays empty in every run until an editing model is built.
 
 ## Check the PyTorch copy of SFace (optional)
 
@@ -104,7 +104,7 @@ and uv run python scripts/run_budget_sweep.py --dataset-id facesynthetics \
     --source data/dataset_100.zip --models-dir data/models
 ```
 
-`check_protection.py` checks our crop, the gradient and our JPEG against the limits in the [test plan](../research/test-plan.md) and writes `protection-check.md`. It exits with 2 when a limit is missed. If the crop limit is missed, `uv run python scripts/diagnose_crop.py` with the same arguments prints, for each face, how far the copy's vector moves when it is fed OpenCV's crop, our crop, our crop without rounding, and OpenCV's own warp with our matrix. It changes nothing. `run_budget_sweep.py` protects the 20 sampled photos at each budget, for both `pgd` and `pgd-jpeg`, measures PSNR, SSIM, survival and the face match beside the unprotected photo, and writes `sweep.json`, `sweep-rows.csv` and one graph per kind (`budget-pgd.svg`, `budget-pgd-jpeg.svg`) to `outputs/sweep-facesynthetics-seed0/`. It declares each band on 8 photos kept apart from the 20. It prints how many seconds each kind took. On the owner's machine the 20 photos at 8 budgets took 612 seconds for `pgd` and 775 seconds for `pgd-jpeg`.
+`check_protection.py` checks our crop, the gradient and our JPEG against the limits in the [test plan](../research/test-plan.md) and writes `protection-check.md`. It exits with 2 when a limit is missed. If the crop limit is missed, `uv run python scripts/diagnose_crop.py` with the same arguments prints, for each face, how far the copy's vector moves when it is fed OpenCV's crop, our crop, our crop without rounding, and OpenCV's own warp with our matrix. It changes nothing. `run_budget_sweep.py` protects the 20 sampled photos at each budget, for both `pgd` and `pgd-jpeg`, measures PSNR, SSIM, survival and the face match beside the unprotected photo, and writes `sweep.json`, `sweep-rows.csv` and one graph per kind (`budget-pgd.svg`, `budget-pgd-jpeg.svg`) to `outputs/sweep-facesynthetics-seed0/`. It declares each band on 8 photos kept apart from the 20. It prints how many seconds each kind took. On a laptop CPU the 20 photos at 8 budgets took 612 seconds for `pgd` and 775 seconds for `pgd-jpeg`.
 
 Then attack one protection at the budget the sweep reports as `gate_budget` in `sweep.json`:
 
@@ -115,6 +115,27 @@ uv run python scripts/run_redteam.py --dataset-id facesynthetics \
 ```
 
 The report adds the face match beside the unprotected photo, with the three states, and the declared band. Open the graphs in a browser to look at them.
+
+Amendment 2 to the [test plan](../research/test-plan.md) adds a warp protection and two geometric attackers. First protect the 20 photos at each budget and let the script pick the equal footing budget by the amendment's rule. It makes no attack and takes about 7 seconds per photo and budget on a laptop CPU:
+
+```fish
+uv run python scripts/run_bend_sweep.py --dataset-id facesynthetics \
+    --source data/dataset_100.zip --models-dir data/models
+```
+
+It writes `sweep.json`, `sweep-rows.csv` and `report.md` to `outputs/bend-sweep-facesynthetics-seed0/`. Then attack the warp arm at the picked budget in pixels, with the geometric attackers on:
+
+```fish
+uv run python scripts/run_redteam.py --dataset-id facesynthetics \
+    --source data/dataset_100.zip --models-dir data/models \
+    --protection bend --budget 0.5 --geometric
+```
+
+Use the budget that `report.md` of the sweep says it picked. It was 0.5 on 20 photos with seed 0. The budget in this command is an example only, so do not copy another number.
+
+`--geometric` also runs `rebend` and `align5` against any protection, including `pgd`. It is off by default so that the Gate 1 numbers do not change. `--budget` for `bend` is the largest control point in pixels, from above 0 to 8. `scripts/check_warp_alignment.py` warps the photos at random and writes how much of a bend the five-point alignment leaves and how the face match reacts. Add `--survival-only` for the first part alone, which takes about 20 seconds and needs no PyTorch.
+
+Compare finished red team folders with `scripts/compare_arms.py --manifest FILE`. The manifest is a JSON list with `arm`, `seed`, `folder`, `protection` and `equal_footing` for each run, and the script writes `arms-comparison/report.md`. `scripts/diagnose_bend.py --dataset-id facesynthetics --source data/dataset_100.zip --count 3 --budget 3` prints how much the tuning lowers the face similarity. `scripts/make_baseline_figure.py outputs/baseline-facesynthetics-seed0/records.csv` draws the baseline figure.
 
 The sweep and the red team script seed the random start of PGD differently, so for the same kind, budget and seed their protected photos differ slightly and a face match can differ on a photo or two. Gate 1 uses the red team numbers.
 
@@ -147,7 +168,7 @@ It prints the card, its compute capability, its memory and its driver, and, if P
 
 What we found when we rechecked on 22 October 2026 (claim C-004, **Reported**):
 
-- The MX330 is a Pascal card with 2 GB of video memory. 2 GB cannot realistically run the image editing models used in steps 9 to 12, so those steps need an outside GPU, see [compute options](../../research/compute-options.md).
+- The MX330 is a Pascal card with 2 GB of video memory. 2 GB cannot realistically run the image editing models planned for the later stages, so that work needs an outside GPU, see [compute options](../../research/compute-options.md).
 - PyTorch builds for CUDA 12.8 and newer do not include Pascal. The CUDA 12.6 build does, and it is the last one: version 2.14 is the last release with a CUDA 12.x build. That build is served from `download.pytorch.org` and not from PyPI. The PyPI wheels of 2.14 are built for newer cards. This is why we pin PyTorch to the 2.14 series. Version 2.15 would drop the card.
 - **The driver matters more than PyTorch on EndeavourOS.** NVIDIA's 580 series is the last driver series that supports Pascal. Arch Linux moved its normal packages to the 590 series in December 2025, which does not support the card. If the card does not show up in `nvidia-smi`, install the older driver from the AUR, for example `nvidia-580xx-dkms` with `nvidia-580xx-utils`, and remove the newer `nvidia` packages first. We have not tested this on your machine.
 - To use the card with PyTorch, install the CUDA 12.6 build of 2.14 from the PyTorch download site, then run `scripts/check_gpu.py` again. The install line is on pytorch.org, and we did not run it. If you skip this step, PyTorch from PyPI works on the CPU.

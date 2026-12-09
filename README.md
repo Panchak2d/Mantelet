@@ -47,10 +47,10 @@ See the [research overview](docs/research/README.md), the [threat model](docs/re
 
 | Part | State |
 |---|---|
-| Image toolkit, difference scores, face match, baseline runner, report generator | Built and tested on made-up images |
+| Image toolkit, difference scores, face match, baseline runner, report generator | Built. The baseline (no protection) is measured on 100 synthetic faces. See [results](docs/research/results.md) |
 | Red team attacks and toy protections | Built. Run on 20 synthetic faces with toy protections only |
 | First protection (projected gradient descent against an open face model) | Built and run on 20 synthetic faces. Did not pass Gate 1 |
-| Gate 1 report | Done on 20 synthetic faces, not passed. The next step is the owner's decision. See [results](docs/research/results.md) |
+| Gate 1 report | Done on 20 synthetic faces, not passed. See [results](docs/research/results.md) |
 | Human perception study | Not started |
 | Help guide | Published, with a sources table |
 

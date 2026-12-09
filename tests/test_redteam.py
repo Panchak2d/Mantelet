@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
+from mantelet import attacks as attack_tools
 from mantelet import redteam, report, toy
 
 
@@ -325,3 +326,11 @@ def test_a_run_of_a_real_protection_does_not_call_itself_a_toy_run_and_shows_its
     assert "Declared band: Gaussian sigmas 0.5 and 3 pixels" in text
     assert "Face match beside the unprotected photo" in text
     assert "Toy pattern strength" not in text
+
+
+def test_extra_attacks_come_after_the_standard_ones_and_before_the_band_attack():
+    extra = (attack_tools.rebend_attack(),)
+    names = [a.name for a in redteam.attack_catalogue(band=(4.0, 16.0), extra=extra)]
+    assert names.index("rebend") == len(attack_tools.standard_attacks())
+    assert names.index("rebend") < names.index("known-band-removal")
+    assert "rebend" not in [a.name for a in redteam.attack_catalogue()]

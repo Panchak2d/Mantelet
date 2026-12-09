@@ -119,26 +119,32 @@ def finite(value: float | None) -> float | None:
 def attack_catalogue(
     protected: Sequence[Image.Image] = (),
     band: tuple[float, float] | None = None,
+    extra: Sequence[attack_tools.Attack] = (),
 ) -> tuple[attack_tools.Attack, ...]:
     """The attacks the runner uses on one protection, in the order the report lists them.
 
     ``protected`` is the set of protected photos the collusion attack learns from.
     ``band`` is the band the protection declares. The known band attack is left out
-    when the protection declares none, because there is no band to remove.
+    when the protection declares none, because there is no band to remove. ``extra`` holds
+    attacks that need something the catalogue does not have, such as a face model. They come
+    after the standard attacks.
     """
     known_band = () if band is None else (attack_tools.known_band_attack(*band),)
     return (
         *attack_tools.standard_attacks(),
+        *extra,
         *known_band,
         attack_tools.collusion_attack(protected),
     )
 
 
-def _all_attacks(protections: Sequence[toy.Protection]) -> list[attack_tools.Attack]:
+def _all_attacks(
+    protections: Sequence[toy.Protection], extra: Sequence[attack_tools.Attack] = ()
+) -> list[attack_tools.Attack]:
     """Every attack any of the protections meets, each listed once."""
     seen: dict[str, attack_tools.Attack] = {}
     for protection in protections:
-        for attack in attack_catalogue(band=protection.band):
+        for attack in attack_catalogue(band=protection.band, extra=extra):
             seen.setdefault(attack.name, attack)
     return list(seen.values())
 
@@ -172,8 +178,11 @@ def run_redteam(
     meta: dict,
     face_model: faces.FaceEmbedder | None = None,
     editor: Editor | None = None,
+    extra_attacks: Sequence[attack_tools.Attack] = (),
 ) -> dict:
     """Attack every photo under every protection and return the results as plain data.
+
+    ``extra_attacks`` are added to the catalogue for every protection.
 
     With ``face_model`` every admissible result is matched against the face in the
     unprotected original. With ``editor`` every admissible result gets the stand-in
@@ -196,7 +205,7 @@ def run_redteam(
             protection.apply(photo, seed_for(seed, index, protection_index))
             for index, _, photo in photos
         ]
-        attacks = attack_catalogue(protected, protection.band)
+        attacks = attack_catalogue(protected, protection.band, extra_attacks)
         for (index, name, original), shielded in zip(photos, protected, strict=True):
             pipeline.append(
                 pipeline_record(
@@ -251,7 +260,7 @@ def run_redteam(
             "protections": [(p.name, p.description) for p in protections],
             "attacks": [
                 (a.name, a.level, a.description, list(a.strengths))
-                for a in _all_attacks(protections)
+                for a in _all_attacks(protections, extra_attacks)
             ],
             "face_model": face_model is not None,
             "editor": None if editor is None else editor.name,

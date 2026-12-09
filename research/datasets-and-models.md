@@ -9,7 +9,7 @@
 3. **Faces that look like adults.** [SAFETY.md](../SAFETY.md) rule 2 forbids images of people under 18. A computer-made face is not a person, but we treat a face that looks like a child as if it were one. The basis for believing the faces look adult must be written down. If the publisher says nothing, the dataset stays at `needs review`.
 4. **Faces framed with some background.** The face detector needs room around the face. Tight 112 pixel crops may not be found.
 
-Passing is a human decision. To approve a dataset, the owner looks through a sample of it, writes the basis and the date in the Notes column below, and changes the status in `src/mantelet/datasets.py` to `approved`. The test suite fails if this page and the register disagree.
+Passing is a human decision. To approve a dataset, a maintainer looks through a sample of it, writes the basis and the date in the Notes column below, and changes the status in `src/mantelet/datasets.py` to `approved`. The test suite fails if this page and the register disagree.
 
 ## Datasets
 

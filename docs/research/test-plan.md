@@ -113,11 +113,11 @@ These are built and are fixed before any protection result.
 
 A condition that changes the size of the photo cannot be scored pixel by pixel against the original. For a protection, the size-matched comparison is the protected photo against the unprotected photo after the same pipeline.
 
-**Where the first baseline stands.** The tools and a test run on stand-in images exist. The baseline on synthetic faces needs the dataset review in the [register](../../research/datasets-and-models.md) and the model download, so it has not run yet. No baseline number is in the repository.
+**Where the first baseline stands.** The baseline ran on the 100 image Face Synthetics sample (approved on 21 October 2026, seed 0). All 100 faces were found. The numbers are in [results](results.md) and claims C-115 and C-116. The false match check found 4.9 percent of different-photo pairs above the threshold of 0.363. The threshold and the counting rules were not changed.
 
 ## The transformations and attack tools
 
-These are fixed. The first two rows were built in steps 3 and 4. The third was built in step 5.
+These are fixed.
 
 | What | Built in | Purpose |
 |---|---|---|
@@ -147,11 +147,11 @@ Each attack has a list of strengths, such as the blur radius. The attacker tries
 **Face match and edit success.** Survival alone does not show whether a model is fooled (claim C-033). The red team records therefore carry two more columns for every attack result that stays above the quality floor.
 
 - `face_match`: the face model finds a face in the attacked photo and the cosine similarity to the face in the unprotected original is at least 0.363. A face not found counts as no match, and a photo whose original face is not found is left out of the face numbers and counted. These are the baseline counting rules. The column stays empty when no face model is given. The face match after the fixed pipeline in `pipeline.csv` follows the same rule, with the centre crop as the processed photo, and has a similarity column.
-- `edit_success`: a stand-in edit, run on the attacked photo, worked. It needs an editing model, which is built in step 9, so the column is empty in every run until then and the report says it was not measured.
+- `edit_success`: a stand-in edit, run on the attacked photo, worked. It needs an editing model, which the red team does not include yet, so the column is empty in every run and the report says it was not measured.
 
 The attacker wins on a photo when any admissible result, up to the attacker level, still has a face match (or a working edit). This is the worst case rule again. The attacker success rate is the share of photos with a face found in the original where the attacker wins, with a 95 percent Wilson interval. It includes the unattacked protected photo, so level 0 shows what the protection does on its own. The unprotected baseline for the 50 point drop is the baseline match rate in the same conditions.
 
-**Not built yet.** DiffPure and noisy upscaling (claim C-028) need a diffusion model and a GPU. They are built in step 9, when the red team meets the first reproduced protection. Until then the red team is a weaker attacker than the literature describes, and every report says so.
+**Not included yet.** DiffPure and noisy upscaling (claim C-028) need a diffusion model and a GPU. They are planned for the stage that reproduces a published protection. Until then the red team is a weaker attacker than the literature describes, and every report says so.
 
 **Survival.** For the toy protections we measure how much of the protection's own change is left. The change is the protected photo minus the original. Survival is how far the attacked photo sits from the original along that change. It is 1 when nothing was removed and 0 when all of it was. The pass number is the one fixed above: at least 50 percent must survive. Survival measures whether the change is still in the photo. It does not measure whether a model is still fooled. A real protection is judged by attacker success rate as well.
 
@@ -208,7 +208,7 @@ Survival says whether the change is still in the photo. The effect is the drop i
 - The attacker levels are 0 to 2, as in the table below. Level 3 and the other crop corners are run and reported beside them, and they are never used to rescue a failure.
 - The effect is the larger of two attacker success rates: through the fixed pipeline at the centre crop, and the best result of attackers up to level 2, where the unattacked photo with a lost face also counts as an attacker win.
 - The other fixed numbers apply: survival at least 50 percent at the centre crop, PSNR at least 30 dB and SSIM at least 0.90 for every counted photo at the chosen budget, and a drop of at least 50 points.
-- **Visibility cannot be measured yet.** The limit of 25 percent noticing needs the human study in Batch 8. Until then only PSNR and SSIM are reported. The Gate 1 report says so, and a result can be a failure on another number but cannot be a full pass.
+- **Visibility cannot be measured yet.** The limit of 25 percent noticing needs a human perception study, which has not been run. Until then only PSNR and SSIM are reported. The Gate 1 report says so, and a result can be a failure on another number but cannot be a full pass.
 - **On record before the run:** a protection tuned without compression is known to lose much of its effect under JPEG (claim C-047), so plain `pgd` may well miss the survival number at budgets that stay above 30 dB. That would show that this kind of protection fails the fixed pipeline. It would not show that no protection can pass.
 - **Outcome of the first run (3 November 2026).** Neither kind passed. Plain `pgd` at budget 12 missed survival and the drop through the pipeline. `pgd-jpeg` at budget 8 passed the drop through the pipeline, and missed survival and the drop against attackers up to level 2. The numbers are in [results](results.md) and claims C-051 and C-052.
 
@@ -222,7 +222,143 @@ Before any protection is swept, `scripts/check_protection.py` checks three piece
 
 If any limit is missed, no protection is swept until the piece is fixed.
 
-**First run (owner's machine, 20 Face Synthetics faces).** The crop missed: the lowest cosine was 0.998911 against the limit of 0.999. The gradient met its limit (worst gap 1.12e-3) and the JPEG met its limit (mean gap 0.446). The cause is that OpenCV hands the recogniser a crop of whole pixel values, and our crop kept the smooth values. On made-up 512 pixel photos, rounding our crop cut its mean gap to OpenCV's from 0.142 to 0.012 pixel values, so the matrix and the interpolation agree (claim C-050, a Guess until the re-run). The crop now rounds the same way in the forward pass and lets the gradient pass straight through. The limits did not move. **Re-run (owner's machine, same 20 faces, seed 0, 3 November 2026).** The crop met its limit: the lowest cosine rose to 0.999904. The gradient and JPEG results were unchanged. The check passed, and the sweep was run (claim C-050). `scripts/diagnose_crop.py` was not needed and was not run, so the gap is not split into matrix, interpolation and rounding.
+**First run (20 Face Synthetics faces).** The crop missed: the lowest cosine was 0.998911 against the limit of 0.999. The gradient met its limit (worst gap 1.12e-3) and the JPEG met its limit (mean gap 0.446). The cause is that OpenCV hands the recogniser a crop of whole pixel values, and our crop kept the smooth values. On made-up 512 pixel photos, rounding our crop cut its mean gap to OpenCV's from 0.142 to 0.012 pixel values, so the matrix and the interpolation agree (claim C-050, a Guess until the re-run). The crop now rounds the same way in the forward pass and lets the gradient pass straight through. The limits did not move. **Re-run (same 20 faces, seed 0, 3 November 2026).** The crop met its limit: the lowest cosine rose to 0.999904. The gradient and JPEG results were unchanged. The check passed, and the sweep was run (claim C-050). `scripts/diagnose_crop.py` was not needed and was not run, so the gap is not split into matrix, interpolation and rounding.
+
+## Experiments A and B (fixed 29 November 2026, before any run)
+
+These numbers are written before any arm is built or run. Amendments 1 and 2 below add a sixth and a seventh arm. They do not change after we see a result. If one has to change, we say so on this page and explain why. Nothing here has been run.
+
+**The question.** Does a protection made of several bands or channels, tuned through the transformations a platform applies, keep its effect against attackers it was not tuned against, at the same visible change as a single band? The survey behind it is in the [protection survey](../../research/protection-survey.md).
+
+**Arms.** The same 20 Face Synthetics photos, one face model (SFace, as in Gate 1).
+
+| Arm | What it is | Role |
+|---|---|---|
+| single | One band, tuned through JPEG, like `pgd-jpeg` | Baseline to beat |
+| low-mid | One band of low to middle frequencies in brightness only | Tests the survey's best-supported direction |
+| stack | Three bands at different frequencies, each tuned and then summed into one change | The hologram idea |
+| channel | Colour-only change | Negative control |
+| grain | Fine random grain, not tuned | Negative control |
+
+**Equal footing.** Arms are compared at the same visible change. Each arm uses the budget at which mean PSNR over the 20 photos is within 1 dB of 37 dB, and every counted photo stays at PSNR 30 dB or more and SSIM 0.90 or more. Reason: the two Gate 1 budgets gave worst-photo PSNR of about 37 and 38 dB, so this is the level already reported. A stack that needs a larger change to work is a failure to compare, not a win. Visibility itself is not measured until Batch 8, so no arm can be a full pass.
+
+**Attackers split before tuning.** An arm may be tuned against the first group only. The second group is held out and used only to judge.
+
+| Group | Attacks | Use |
+|---|---|---|
+| Tuning | jpeg, gaussian-blur, shrink-and-enlarge, median-filter, bit-depth | May be used inside the protection's training |
+| Held out | non-local-means, noise-then-non-local-means, noise-then-jpeg, blur-then-jpeg | Judging only. Never seen by the protection |
+
+Reason: non-local means alone undid both Gate 1 protections on 18 of 20 photos (C-052), so the attacks that did the damage must not be in the training set. The known band and collusion attacks (level 3) are run and reported beside the result and never used to rescue a failure.
+
+**Pass numbers.** These are the Gate 1 numbers, unchanged, applied to the held-out group.
+
+- The effect is the best result of the held-out attacks for each photo, with a lost face counted as an attacker win, as in the counting rules above.
+- The drop in face match must be at least 50 points compared with the unprotected photo.
+- Mean survival at the centre crop must be at least 0.5.
+- Seed 0 is the judged run. Seeds 1 and 2 are run and reported. If a replica misses the numbers, the result is reported as not replicated.
+
+**When stacking counts as better than a single band.** The stack must pass the quality floor at equal footing and beat the single arm's drop on the held-out group by at least 15 points. 15 points is three photos out of 20. A change of two photos moves a rate by 10 points, so a smaller gap says nothing. This number is a Guess. We also report 95 percent Wilson intervals.
+
+**Predictions on record.**
+
+- `grain` and `channel` drop the face match by less than 10 points on the held-out group.
+- `single` and `stack` do not reach 50 points.
+- If `low-mid` or `stack` reaches 50 points, we say that this survives only one face model and 20 synthetic photos, and we do not treat it as a protection.
+
+**What happens after.** If no arm reaches 50 points, stacking is dropped and the finding is published. A test on a real editing model needs an outside GPU and is not part of this experiment. If an arm does reach it, the next step is a second face model, before any claim.
+
+### Amendment 1 (30 November 2026, before any arm exists or runs)
+
+This amendment adds one arm. It changes no number above. The attacker split, the equal footing rule, the Gate 1 pass numbers, the three seeds and the 15 point margin stay as fixed on 29 November 2026. The experiment now has six arms.
+
+**Why an arm is added.** The five arms train through one transformation (JPEG) or none. Sources report that the robustness of a protection depends strongly on which transformations it is trained through (C-064). They also report that per-image protections resist cleanup by being optimised under random transformations (C-074, C-082, C-084). Without such an arm, a failure of `single` or `stack` could be blamed on weak training and not on the idea. `dist` is the strongest version of transformation training that runs on a CPU.
+
+| Arm | What it is | Role |
+|---|---|---|
+| dist | One band like `single`, tuned over a random draw of transformations and a differentiable denoiser. One draw per step | Strongest CPU version of transformation training. Tests whether a cleanup filter inside the training loop is enough |
+
+**How `dist` is tuned.** The numbers below are fixed here and do not change after a result.
+
+- Every step starts with the random shift of `pgd-jpeg` (0 to 7 pixels). Then it draws one of six branches with equal probability: no further change, differentiable JPEG at a random quality from 60 to 90, shrink to a random fraction from 0.5 to 0.9 and enlarge back (bilinear), Gaussian blur with a random radius from 0.5 to 2, Gaussian noise with a random standard deviation from 1 to 3 pixel values, or the denoiser.
+- The denoiser is a differentiable bilateral filter mixed with Gaussian smoothing. Per step the Gaussian radius is drawn from 0.5 to 1.5, the bilateral spatial sigma from 1 to 2 pixels (window at most 7 by 7) and the bilateral colour sigma from 10 to 30 pixel values. The mix weight is drawn from 0 to 1. No patch-based filter is used anywhere in tuning, because non-local means is a held-out attacker.
+- No branch chains two operations, so no held-out chain (noise then non-local means, noise then JPEG, blur then JPEG) is reproduced during tuning. The noise branch stays below the weakest noise strength of the held-out chains (3 pixel values).
+- Everything else is the `pgd-jpeg` recipe: 40 steps, step of one twentieth of the budget, random start, one restart, the same alignment and the same face model copy. The budget follows the equal footing rule.
+
+**What `dist` is compared with.** The Gate 1 pass numbers apply to it on the held-out group. It counts as better than `single` only if it beats the `single` drop by at least 15 points on the held-out group, as for `stack`.
+
+**Prediction on record.** `dist` does not reach a 50 point drop on the held-out group (C-080, a Guess). Reason: `pgd-jpeg` was tuned through compression and was still undone by non-local means on 18 of 20 photos (C-052), and sources report that cleanup removes many protections (C-055, C-056). If `dist` reaches 50 points, the result holds for one face model, 20 synthetic photos and one kind of cleanup, and is not treated as a protection. The next step is then a second face model and a bilateral then guided filter attacker (C-083), before any claim. If `dist` beats `single` by 15 points and stays under 50, the finding is reported as partial evidence that transformation training helps, with no claim of protection.
+
+**Known weaknesses of this arm, written before any run.**
+
+- A bilateral filter is a local-window relative of non-local means (C-081). If `dist` survives non-local means, the result cannot separate transfer to a new attacker from leakage through a similar one. A pass is weaker evidence than a pass of an arm tuned without any smoothing filter. A fail is not weakened.
+- Bilateral filtering followed by guided filtering is used as an attacker in published work (C-083). The held-out group holds no such attacker, so this arm is not tested against it here.
+- The noise branch overlaps the first stage of two held-out chains. Their second stage stays unseen. The blur branch overlaps the first stage of one held-out chain in the same way, as in the original design.
+- Tuning over a chosen distribution covers that distribution only (C-074). The held-out group tests the limit.
+- The effect is a face match on one CPU face model. No editing model is involved.
+
+### Amendment 2 (9 December 2026, before any arm exists or runs)
+
+This amendment adds one arm, two attackers and one conditional step. It changes no number fixed on 29 and 30 November 2026. The experiment now has seven arms. The owner asked Claude to choose what is best supported, and Claude chose the warp arm and a conditional version of the learned attacker (decision 45).
+
+**What was checked first.** Our five-point alignment could undo a warp, which would make the arm pointless. We tested it on 100 Face Synthetics faces (claims C-117 and C-118, `scripts/check_warp_alignment.py`, `src/mantelet/warp.py`):
+
+- A random shift, turn and zoom is undone exactly. A random smooth bend is not. After a five-landmark alignment, 70 to 134 percent of the bend's root mean square displacement is left inside the region the face model reads, from the coarsest flow (a 3 by 3 control grid) to the finest tested (12 by 12). More than 100 percent means the fit makes the error larger away from the five landmarks. So the alignment does not undo a bend. It undoes the part of a bend that is a similarity.
+- Random bends do not break the face match. Up to a largest step of 8 pixels (mean PSNR 26 dB) the match stayed at 99 percent, the same as for random similarity changes. So a random warp is not a protection. If a warp works, it is because it was tuned.
+- Random bends cost a lot of PSNR. A largest step of 1 pixel gave a mean PSNR of 40.3 dB and a worst photo of 31.6 dB. A step of 2 pixels gave 35.1 and 25.9. PSNR counts displaced edges as large errors, so it may overstate how visible a warp is, or understate it. The human study decides.
+
+**New arm.**
+
+| Arm | What it is | Role |
+|---|---|---|
+| bend | A smooth flow field on a 6 by 6 control grid, enlarged to the photo with bicubic interpolation, tuned by projected gradient descent through the existing differentiable alignment and the SFace copy. The five landmarks move with the flow, as a detector would find them. Tuned through a random shift and a differentiable JPEG, as `pgd-jpeg` is | Tests a change that is not additive, so a denoiser has nothing to subtract |
+
+How `bend` is tuned. Fixed here, and not changed after a result.
+
+- The budget is the largest allowed value of a control point, in pixels: 0.25, 0.5, 0.75, 1, 1.5, 2 and 3. The photo's largest step is reported beside it.
+- 40 steps, a step of one twentieth of the budget and a random start, as in `pgd`. (`pgd`'s own docstring also says one restart, but its code runs one start, and `bend` follows the code.) Every step draws the random shift (0 to 7 pixels) and the JPEG quality (60 to 90) of `pgd-jpeg`. No other transformation is in the loop.
+- The landmarks of the warped photo are found by two fixed point steps from the flow, not by the detector. The red team measures with the real YuNet and SFace, so any gap between the two shows up in the numbers.
+- Equal footing is the rule above, unchanged: the budget at which the mean PSNR over the 20 photos is within 1 dB of 37 dB, with every counted photo at 30 dB and 0.90 or more. If no budget in the list gives a mean PSNR from 36 to 38 dB, the arm uses the largest budget at which every photo stays above the floor. It is then reported as not at equal footing and cannot count as better than `single`.
+
+**New attackers, judged only.** Two geometric attackers are added. They are never used in tuning.
+
+| Attacker | What it does |
+|---|---|
+| rebend | Adds an independent random smooth bend, a 6 by 6 control grid with a largest step of 2 pixels, seeded from the run seed and the photo |
+| align5 | Finds the five landmarks, then warps the photo with a thin plate spline that moves each landmark this fraction of the way (0.01, 0.02, 0.05 and 0.1) to where the template puts it after the similarity fit. This removes the part of a warp that moves the landmarks relative to each other. It cannot undo a change that leaves the five landmarks in place. Only results that stay above the quality floor count, as for every attacker |
+
+Every arm is judged twice. The first judgement is on the held-out group as fixed on 29 November, unchanged. The second is on that group plus `rebend` and `align5`. Both are reported for all seven arms. **`bend` must pass on the second group.** Earlier arms keep their pass rule on the first group. Reason: the earlier arms were fixed against the first group, and a geometric arm has to face geometric attackers, otherwise a pass would only show that nobody tried to undo the warp. Adding attackers can only lower an arm's drop, so the earlier arms are judged more strictly in the second view and not differently in the first.
+
+**Correction made the same day, before any arm existed.** The first wording of `align5` moved the landmarks all the way to the template. A check on 12 faces showed that this moves a natural face by 3 to 10 pixels, because real faces do not match the template, and it lowers the face match of an unprotected photo to 0.43 to 0.95. At full strength the result is far below the quality floor, so only the fractional strengths can be admissible. The strengths were added for that reason. A 2 photo code check of the red team script then showed that even a strength of 0.1 gave a PSNR of 27.6 dB against the original, below the floor, so the list was moved down to 0.01 to 0.1 before any judged run. Only code checks on 2 to 12 photos had been seen. No judged arm result existed.
+
+**Pass numbers.** The Gate 1 numbers, unchanged: a drop of at least 50 points, mean survival at the centre crop of at least 0.5, PSNR of at least 30 dB and SSIM of at least 0.90 for every counted photo. Survival uses the definition already in `redteam.py`. Seed 0 is the judged run and seeds 1 and 2 are replicas. It counts as better than `single` only if it beats the `single` drop on the second group by at least 15 points.
+
+**Predictions on record (Guesses).**
+
+- `bend` does not reach 50 points on the second group (C-119). Reasons: warp perturbations reached 99.86 percent success against face recognition without a defence, but only 53.59 to 55.65 percent against three kinds of adversarial training (C-090), and `align5` removes landmark-relative displacement exactly.
+- `bend` does reach 50 points through the fixed pipeline with no attacker. If it does not, the tuning does not work and the arm tells us nothing about warps.
+- If `bend` does reach 50 points on the second group, the result stands for one face model, 20 synthetic photos and PSNR as the only visibility measure. It is not treated as a protection. The next step is a second face model and a human look at the warps before any claim.
+
+**R1, the learned attacker, is conditional.** It is not built now. If any arm reaches a drop of 50 points on its judged group, R1 runs on that arm before any other step, and its result decides whether the arm stands. Fixed now so that it cannot be shaped after a result: a small convolutional residual denoiser with 3 layers and 16 channels, trained on the 80 Face Synthetics sample photos that are not among the judged 20, protected by the same arm at the same budget with seeds that differ from the judged run, for 1,500 steps of Adam at a rate of 0.001 with an L1 loss on 128 pixel patches around the face, in at most 20 minutes on a laptop CPU. No judged photo is used in training. The arm's drop is then the best result over the held-out attackers and R1. Reason: sources report that a learned attacker beats fixed filters (C-089), and a pass against fixed filters alone would be weak evidence. Building R1 before any arm gets close would spend effort on a threat nobody has yet reached.
+
+**Known weaknesses of this arm, written before any run.**
+
+- The landmark movement in tuning is an approximation of what the detector does. A mismatch makes the tuning optimise something slightly different from what is measured.
+- `align5` uses the same five landmarks as the face model. An attacker with a denser landmark set or a learned face normaliser could undo more.
+- PSNR is a poor stand-in for how visible a face warp is. The equal footing rule uses it only because it is the rule already fixed.
+- The face match is one CPU face model. No editing model is involved, so nothing here shows that an edit is blocked (C-033).
+
+### How the arms harness reads the rules (9 December 2026, no number changed)
+
+`scripts/compare_arms.py` applies the rules above to finished red team folders. It reads them this way, fixed before any judged arm result:
+
+- Counted photos: the protected photo is at the quality floor, a face was found in the original, and the unprotected photo still matches after the fixed pipeline.
+- An arm passes a group only if no photo of the 20 is under the quality floor, the drop is at least 50 points, and the mean survival at the centre crop is at least 0.5.
+- A lost face in an admissible attacked photo counts as an attacker win. A photo with no admissible result in the group is not a win.
+- A group whose attackers are missing from a run is reported as not run. `bend` is judged on the second group and the others on the first. All are reported on both.
+- A column at the threshold 0.45 is reported beside the gate threshold 0.363. It is secondary, and no gate uses it.
+
+**Run on record.** The rule of Amendment 2 picks a budget of 0.5 for `bend`, not at equal footing (C-126). The owner's run at a budget of 1 is exploratory because it is not that budget (C-127). The judged run at 0.5 was made on 9 December 2026 and the arm did not pass: drops of 5.3 points on the first group and 0.0 on the second group, against 50 (C-129). Both predictions of Amendment 2 were checked: the first held, the second did not, so by that amendment's own wording the tuning does not work. No number changed. R1 does not run.
 
 ## The datasets
 

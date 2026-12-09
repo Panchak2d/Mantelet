@@ -55,3 +55,12 @@ def test_demo_mild_keeps_the_size_of_a_small_photo(tmp_path):
     out = tmp_path / "out.png"
     assert run(photo, out, "--mild") == 0
     assert Image.open(out).size == (200, 100)
+
+
+def test_demo_says_it_is_not_a_protection_unless_mild(tmp_path, capsys):
+    photo = make_photo(tmp_path / "in.png", (200, 100))
+    assert run(photo, tmp_path / "default.png") == 0
+    assert "does not protect" in capsys.readouterr().out
+    assert run(photo, tmp_path / "mild.png", "--mild") == 0
+    assert "does not protect" not in capsys.readouterr().out
+

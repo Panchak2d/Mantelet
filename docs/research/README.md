@@ -28,11 +28,13 @@ A negative result counts as success for the project. It is the outcome we have m
 - [Results](results.md): what has been measured so far, and what is still empty.
 - [Data and ethics policy](data-and-ethics.md): what data we use and how we follow the safety rules.
 - [Datasets and models](../../research/datasets-and-models.md): the licence of every dataset and model, and what we do not know about them.
+- [Protection survey](../../research/protection-survey.md): every method we know of, what the sources report, and what we plan to test.
+- [Solution space map](../../research/solution-space.md): every path we know of against the abuse chain, with status, evidence and how to add a new path.
 - [Compute options](../../research/compute-options.md): the free and rented GPU services for later steps, and what their terms allow.
 
 ## Where we are
 
-No experiment on a real protection has run yet. The measuring tools and the red team attack tools are built and tested on made-up images and toy protections.
+The first protection has been run on 20 synthetic faces and did not pass Gate 1. See [Results](results.md). No protection has been tested on real people's photos or against an editing model. The [protection survey](../../research/protection-survey.md) maps the other methods and what is known about them.
 
 ## The question
 
