@@ -1,5 +1,7 @@
 import pytest
-import run_bend_sweep as sweep
+
+pytest.importorskip("torch")
+sweep = pytest.importorskip("run_bend_sweep")
 
 
 def row(budget, mean, worst, ssim=0.95):
