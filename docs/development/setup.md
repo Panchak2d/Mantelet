@@ -66,6 +66,8 @@ This needs a dataset and the face model files. The baseline shows what ordinary 
 
 The results, a CSV and a report are written to `outputs/`. To rebuild a report from a results file, run `python scripts/make_report.py outputs/baseline-facesynthetics-seed0/results.json`. If the report says many faces were not found, tell us in a documentation issue before you read anything into the numbers.
 
+To check that the photos show different people, which the false match rate assumes, run `python scripts/check_identities.py --dataset-id facesynthetics --source data/dataset_100.zip`. It lists the most similar pairs of photos. Open those photos and look. It writes nothing.
+
 ## Attack the toy protections (optional)
 
 The red team tries to undo toy protections. A toy adds a hidden pattern and does nothing against any model, so this tests the attack tools and not a protection. It needs a dataset from the register with the status `approved`, as in the baseline above, but no model files.
@@ -164,7 +166,7 @@ Everything so far runs on the CPU, and so do the first protection experiments, b
 python scripts/check_gpu.py
 ```
 
-It prints the card, its compute capability, its memory and its driver, and, if PyTorch is installed, whether that PyTorch build has code for the card. The MX330 should show compute capability 6.1 (claim C-040). Three sources agree, but none of them is NVIDIA's own list, so send us the output if it shows something else.
+It prints the card, its compute capability, its memory and its driver, and, if PyTorch is installed, whether that PyTorch build has code for the card. The MX330 showed compute capability 6.1 on the maintainer's machine on 14 December 2026 (claim C-040). Send us the output if yours shows something else.
 
 What we found when we rechecked on 22 October 2026 (claim C-004, **Reported**):
 

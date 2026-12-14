@@ -112,6 +112,13 @@ def library_versions() -> dict[str, str]:
     return {name: version(name) for name in names} | {"python": sys.version.split()[0]}
 
 
+def _pair_similarities(vectors: Sequence[np.ndarray]) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Return the indices of every pair of different photos and the pair's cosine similarity."""
+    unit = np.stack([vector / np.linalg.norm(vector) for vector in vectors])
+    first, second = np.triu_indices(len(unit), k=1)
+    return first, second, (unit @ unit.T)[first, second]
+
+
 def impostor_summary(vectors: Sequence[np.ndarray]) -> dict | None:
     """Compare every pair of different photos. A match between two photos is a false match.
 
@@ -121,14 +128,29 @@ def impostor_summary(vectors: Sequence[np.ndarray]) -> dict | None:
     """
     if len(vectors) < 2:
         return None
-    unit = np.stack([vector / np.linalg.norm(vector) for vector in vectors])
-    similarities = (unit @ unit.T)[np.triu_indices(len(unit), k=1)]
+    _, _, similarities = _pair_similarities(vectors)
     return {
         "pairs": int(similarities.size),
         "false_matches": int(np.sum(similarities >= faces.COSINE_MATCH_THRESHOLD)),
         "max_similarity": float(similarities.max()),
         "mean_similarity": float(similarities.mean()),
     }
+
+
+def closest_pairs(
+    names: Sequence[str], vectors: Sequence[np.ndarray], count: int
+) -> list[tuple[float, str, str]]:
+    """Return the ``count`` most similar pairs of different photos as (similarity, name, name).
+
+    Look at these photos to check the assumption behind ``impostor_summary``.
+    """
+    if len(names) != len(vectors):
+        raise ValueError(f"{len(names)} names for {len(vectors)} vectors")
+    if len(vectors) < 2:
+        return []
+    first, second, similarities = _pair_similarities(vectors)
+    order = np.argsort(-similarities, kind="stable")[:count]
+    return [(float(similarities[i]), names[first[i]], names[second[i]]) for i in order]
 
 
 def run_baseline(

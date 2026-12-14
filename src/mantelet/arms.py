@@ -1,7 +1,7 @@
 """Compare protection arms on the two judged attacker groups, with the pass rule of the test plan.
 
 Reads the folders written by ``scripts/run_redteam.py`` (``records.csv`` and ``pipeline.csv``)
-and applies the rule fixed in Experiments A and B and Amendments 1 and 2. It runs nothing and
+and applies the rule fixed in the test plan. It runs nothing and
 changes no number. The pass rule per group is a drop of at least 50 points, a mean survival of
 at least 0.5 at the centre crop, and every photo at the quality floor. An arm counts as better
 than ``single`` only if it is at equal footing and its drop on seed 0 is higher by 15 points on

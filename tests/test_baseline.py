@@ -152,3 +152,16 @@ def test_report_without_faces_says_so_and_lists_skipped_photos():
     results = baseline.run_baseline(["a"], load, None, 0, meta())
     text = report.render_report(results)
     assert "Face matching was not run." in text and "a: could not be read" in text
+
+
+def test_closest_pairs_lists_the_most_similar_pairs_first():
+    vectors = [np.array([1.0, 0.0]), np.array([0.0, 1.0]), np.array([1.0, 0.1])]
+    pairs = baseline.closest_pairs(["a", "b", "c"], vectors, 2)
+    assert [(first, second) for _, first, second in pairs] == [("a", "c"), ("b", "c")]
+    assert pairs[0][0] > pairs[1][0]
+
+
+def test_closest_pairs_handles_one_photo_and_mismatched_names():
+    assert baseline.closest_pairs(["a"], [np.array([1.0, 0.0])], 5) == []
+    with pytest.raises(ValueError, match="names"):
+        baseline.closest_pairs(["a"], [np.array([1.0]), np.array([1.0])], 5)

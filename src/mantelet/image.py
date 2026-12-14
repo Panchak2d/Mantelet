@@ -223,17 +223,6 @@ def platform_pipeline(img: Image.Image) -> Image.Image:
     return platform_pipeline_at(img, left, top)
 
 
-def platform_pipeline_random_crop(img: Image.Image, seed: int | None = None) -> Image.Image:
-    """The fixed pipeline with a seeded random crop corner instead of the centre.
-
-    Same 512, 80 percent and quality 75. It is reported beside the centre crop
-    result and never replaces it. The same seed gives the same photo.
-    """
-    _require_rgb(img)
-    left, top = random_crop_offset(resized_size(img.size), PIPELINE_CROP_KEEP, seed)
-    return platform_pipeline_at(img, left, top)
-
-
 def mild_platform_pipeline(img: Image.Image) -> Image.Image:
     """Apply the milder second profile: shrink only above 1080 pixels, then JPEG 85.
 

@@ -2,6 +2,7 @@ import hashlib
 import io
 import json
 
+import check_identities
 import fetch_models
 import make_report
 import pytest
@@ -120,3 +121,11 @@ def test_a_file_that_is_already_correct_is_not_downloaded_again(tmp_path):
     calls = []
     fetch_models.download(FAKE, tmp_path, opener_returning(b"other", calls))
     assert calls == []
+
+
+def test_identity_check_refuses_a_dataset_that_has_not_been_approved(tmp_path, capsys):
+    folder = tmp_path / "photos"
+    folder.mkdir()
+    argv = ["--dataset-id", "digiface1m", "--source", str(folder)]
+    assert check_identities.main(argv) == 1
+    assert "needs review" in capsys.readouterr().err

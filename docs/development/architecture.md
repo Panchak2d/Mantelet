@@ -35,7 +35,7 @@ Every function rejects settings that would give a broken image, such as a crop t
 
 `load_image` turns the photo upright using its rotation tag, so a phone photo is not processed sideways. It fills transparent areas with white and refuses 16-bit images, which cannot be converted without clipping. It opens only photo formats (JPEG, PNG, WebP, BMP, GIF and TIFF). The Pillow library can read many other formats, and several of its security fixes concern those readers.
 
-The crop can also start at a seeded random corner (`random_crop_offset`, `platform_pipeline_random_crop`), with the same fixed numbers. `cropsweep.py` runs the pipeline at the centre, at seeded random corners and at corners on the 8 pixel grid, and reports how much of a protection's change is left at each.
+The crop can also start at a seeded random corner (`random_crop_offset` with `platform_pipeline_at`), with the same fixed numbers. `cropsweep.py` runs the pipeline at the centre, at seeded random corners and at corners on the 8 pixel grid, and reports how much of a protection's change is left at each.
 
 `mild_platform_pipeline` is the milder second profile: it shrinks only above 1080 pixels, compresses at JPEG 85 and does not crop. The numbers of both pipelines are named constants at the top of `image.py`.
 

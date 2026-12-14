@@ -250,18 +250,10 @@ def test_grid_aligned_offsets_are_all_multiples_of_the_grid_and_include_the_orig
         image.grid_aligned_offsets((512, 512), 0.8, grid=0)
 
 
-def test_the_fixed_pipeline_is_the_centre_crop_and_the_random_variant_keeps_its_numbers():
+def test_the_fixed_pipeline_is_the_centre_crop():
     img = smooth_photo(5, 300)
     left, top = image.centre_crop_offset(image.resized_size(img.size), image.PIPELINE_CROP_KEEP)
     assert np.array_equal(
         np.asarray(image.platform_pipeline(img)),
         np.asarray(image.platform_pipeline_at(img, left, top)),
-    )
-    randomised = image.platform_pipeline_random_crop(img, seed=1)
-    assert randomised.size == image.platform_pipeline(img).size
-    assert np.array_equal(
-        np.asarray(randomised), np.asarray(image.platform_pipeline_random_crop(img, seed=1))
-    )
-    assert not np.array_equal(
-        np.asarray(randomised), np.asarray(image.platform_pipeline_random_crop(img, seed=2))
     )

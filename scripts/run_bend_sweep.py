@@ -4,7 +4,7 @@
         --source data/dataset_100.zip --models-dir data/models
 
 For every budget it records PSNR, SSIM and the face match beside the unprotected photo, then
-applies the rule of Amendment 2 to the test plan to pick the budget for the red team run. It
+applies the equal footing rule of the test plan to pick the budget for the red team run. It
 makes no attack. Needs the ``ml`` extra, the model files and an approved dataset.
 """
 
@@ -27,7 +27,7 @@ FIELDS = ("image", "budget", "psnr", "ssim", "similarity", "matched")
 
 
 def pick_budget(summaries):
-    """Apply the equal footing rule of Amendment 2 to a list of per budget summaries.
+    """Apply the equal footing rule of the test plan to a list of per budget summaries.
 
     Each summary has ``budget``, ``mean_psnr``, ``worst_psnr`` and ``worst_ssim``. A budget is
     usable if every photo is at the PSNR and SSIM floors. Among usable budgets with a mean PSNR

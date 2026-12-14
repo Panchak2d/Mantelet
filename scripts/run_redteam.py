@@ -154,7 +154,7 @@ def main(argv=None):
 
 
 def geometric_attacks(face_model):
-    """The two geometric attackers of Amendment 2 to the test plan."""
+    """The two geometric attackers: a random re-bend and a five-point re-alignment."""
     return (attacks.rebend_attack(), attacks.align_attack(face_model.landmarks))
 
 
